@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мозаика: Путешествие тигрёнка по Китаю</title>
+<style>
+  :root{
+    --bg:#1e2a3a; --bg2:#243449; --card:#fdf6e8; --ink:#3a2f22; --muted:#8a7c66;
+    --accent:#e8590c; --accent2:#f7b32b; --ok:#2fa96e; --bad:#d64541;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    background:linear-gradient(160deg,var(--bg),var(--bg2));
+    color:#f4ead8; min-height:100vh; display:flex; justify-content:center; padding:16px;
+  }
+  .app{width:100%;max-width:520px}
+  .screen{display:none;animation:fadeIn .25s ease}
+  .screen.active{display:block}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- общие элементы ---------- */
+  .topbar{display:flex;justify-content:space-between;align-items:center;font-size:14px;
+    background:rgba(0,0,0,.25);border-radius:12px;padding:8px 14px;margin-bottom:14px}
+  .topbar b{color:var(--accent2)}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;font-size:15px;
+    padding:12px 20px;background:#3d4f66;color:#fff;transition:transform .1s,filter .15s}
+  button:hover:not(:disabled){filter:brightness(1.15)}
+  button:active:not(:disabled){transform:scale(.96)}
+  button:disabled{opacity:.4;cursor:default}
+  .btn-primary{background:var(--accent);font-size:20px;font-weight:700;padding:16px 40px;
+    border-radius:28px;letter-spacing:1px;box-shadow:0 6px 0 #a33d05}
+  .btn-primary:active{transform:translateY(3px);box-shadow:0 3px 0 #a33d05}
+  .soundbox{display:flex;gap:6px;justify-content:center;margin-top:10px}
+  .soundbox button{font-size:17px;padding:8px 12px;border-radius:10px;background:#2c3b50}
+  .muted-btn{background:#555 !important}
+
+  /* ---------- главное меню ---------- */
+  #screen-menu{min-height:96vh;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  #screen-menu.active{display:flex}
+  .menu-tiger{font-size:100px;animation:sway 2.4s ease-in-out infinite}
+  @keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+  .game-title{font-size:34px;font-weight:800;margin:10px 0 2px;color:var(--accent2)}
+  .game-sub{color:#c9b99b;margin-bottom:26px}
+  .menu-buttons{display:flex;flex-direction:column;gap:12px;width:260px}
+  .menu-buttons button{background:#3d4f66;font-size:17px}
+
+  /* ---------- карта ---------- */
+  .map{position:relative;padding:10px 4px 20px}
+  .branch-label{font-size:13px;color:var(--muted);margin:14px 0 6px 10px}
+  .city{display:flex;align-items:center;gap:12px;width:88%;margin:0 auto 26px;position:relative;
+    background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;cursor:pointer;
+    border:3px solid transparent;transition:transform .15s}
+  .city:hover{transform:scale(1.02)}
+  .city:nth-child(odd){margin-left:4%}
+  .city:nth-child(even){margin-right:4%}
+  .city.locked{filter:grayscale(1);opacity:.55;cursor:default}
+  .city .dot{font-size:34px}
+  .city .info{flex:1}
+  .city .name{font-weight:700;font-size:16px}
+  .city .theme{font-size:12px;color:var(--muted)}
+  .city .stars{font-size:13px;color:var(--accent2)}
+  .city.current{border-color:var(--accent2);box-shadow:0 0 16px rgba(247,179,43,.4)}
+  .tiger-on{position:absolute;left:-6px;top:-16px;font-size:34px;animation:sway 2s ease-in-out infinite;z-index:2}
+  .pathline{width:3px;height:20px;background:repeating-linear-gradient(#a3805a 0 6px,transparent 6px 12px);margin:-14px auto 12px}
+
+  /* ---------- попап локации ---------- */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
+    align-items:center;justify-content:center;z-index:20;padding:16px}
+  .modal-back.open{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:var(--radius);padding:22px;
+    max-width:440px;width:100%;text-align:center;animation:popIn .3s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes popIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+  .modal .city-emoji{font-size:64px}
+  .modal h3{margin:6px 0}
+  .modal .fact{font-size:14px;color:#5c5140;margin:10px 0;line-height:1.5}
+  .modal .study{font-size:13px;color:var(--muted);margin-bottom:14px}
+
+  /* ---------- карточки ---------- */
+  .card-stage{perspective:900px}
+  .card{background:var(--card);color:var(--ink);border-radius:var(--radius);padding:22px;
+    text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+  .card.appear{animation:cardUp .25s ease}
+  @keyframes cardUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+  .card.flip-out{animation:flipOut .18s ease forwards}
+  .card.flip-in{animation:flipIn .18s ease}
+  @keyframes flipOut{to{opacity:0;transform:translateX(-40px) scale(.92)}}
+  @keyframes flipIn{from{opacity:0;transform:translateX(40px) scale(.92)}to{opacity:1;transform:none}}
+  .card .ch-line{font-size:54px;margin:14px 0;letter-spacing:6px;min-height:70px}
+  .card .ch-line .ch{display:inline-block;animation:chIn .25s ease backwards}
+  @keyframes chIn{from{opacity:0;transform:translateY(14px) scale(.7)}to{opacity:1;transform:none}}
+  .card .py{font-size:19px;color:var(--accent);font-weight:600}
+  .card .mean{font-size:16px;margin:8px 0 4px}
+  .keys{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}
+  .keys span{font-size:36px;opacity:0;animation:keyIn .3s ease forwards}
+  @keyframes keyIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+  .keys span:active{animation:pulse .3s ease}
+  @keyframes pulse{50%{transform:scale(1.05)}}
+  .card .tap-hint{font-size:12px;color:var(--muted)}
+  .hidden-ch{filter:blur(8px);opacity:.3;cursor:pointer}
+
+  /* ---------- игра ---------- */
+  .answer{min-height:64px;background:rgba(0,0,0,.25);border:2px dashed #5d7290;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;margin:10px 0;flex-wrap:wrap}
+  .answer .tile{animation:tileIn .2s ease}
+  @keyframes tileIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  .answer.shake{animation:shake .35s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .task-mean{font-size:18px;text-align:center;color:var(--accent2);font-weight:600}
+  .task-py{text-align:center;color:#c9b99b;font-size:14px}
+  .tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+  .tile{width:52px;height:52px;font-size:26px;border-radius:10px;background:var(--card);color:var(--ink);
+    font-weight:700;box-shadow:0 3px 0 #b8a585;user-select:none;padding:0}
+  .tile.used{opacity:.25;pointer-events:none}
+  .game-buttons{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .game-buttons button{font-size:14px;padding:10px 14px}
+  .progress-line{font-size:13px;color:var(--muted);text-align:center;margin:6px 0}
+
+  /* ---------- победа ---------- */
+  .postcard{background:var(--card);color:var(--ink);border-radius:var(--radius);padding:20px;text-align:center;
+    animation:reveal .6s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes reveal{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .postcard .pc-emoji{font-size:70px;margin:8px 0}
+  .postcard h3{color:var(--accent)}
+  .stat-line{font-size:15px;margin:4px 0}
+  .new-record{color:var(--accent2);font-weight:800;font-size:20px;animation:pulse .8s ease infinite}
+  .celebrate{font-size:64px;animation:hop .6s ease infinite alternate}
+  @keyframes hop{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+  /* ---------- коллекция / рекорды / настройки ---------- */
+  .coll-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .coll-card{background:var(--card);color:var(--ink);border-radius:12px;padding:14px;text-align:center}
+  .coll-card.locked{filter:grayscale(1) brightness(.7)}
+  .coll-card .e{font-size:40px}
+  .coll-card .n{font-size:13px;margin-top:4px}
+  .coll-card .lock{font-size:22px}
+  table.rec{width:100%;border-collapse:collapse;font-size:14px}
+  table.rec td,table.rec th{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}
+  table.rec th{color:var(--accent2)}
+  .set-row{display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,.2);
+    border-radius:10px;padding:12px 14px;margin-bottom:10px}
+  input[type=range]{width:140px;accent-color:var(--accent)}
+
+  h2.scr-title{text-align:center;margin-bottom:14px;color:var(--accent2);font-size:22px}
+  .center{text-align:center}
+
+  .pay-notice{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;
+    background:linear-gradient(135deg,#ffe9a8 0%,#ffcf6b 35%,#ff9d45 75%,#f97f2e 100%);
+    border:2px solid rgba(255,255,255,.65);border-radius:18px;padding:14px 16px;
+    font-weight:700;color:#5b3d0e;cursor:pointer;
+    box-shadow:0 6px 18px rgba(232,89,12,.35), inset 0 1px 0 rgba(255,255,255,.55);
+    margin:0 0 14px;transition:transform .15s ease, box-shadow .15s ease}
+  .pay-notice:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(232,89,12,.45), inset 0 1px 0 rgba(255,255,255,.55)}
+  .pay-notice:active{transform:scale(.97)}
+  .pay-notice::before{content:'';position:absolute;top:0;left:-70%;width:45%;height:100%;
+    background:linear-gradient(105deg,transparent,rgba(255,255,255,.55),transparent);
+    animation:pnShine 3.4s ease-in-out infinite;pointer-events:none}
+  @keyframes pnShine{0%,55%{left:-70%}85%,100%{left:135%}}
+  .pay-notice::after{content:'';position:absolute;inset:-2px;border-radius:18px;
+    box-shadow:0 0 0 0 rgba(255,154,60,.5);animation:pnPulse 2.4s ease-out infinite;pointer-events:none}
+  @keyframes pnPulse{0%{box-shadow:0 0 0 0 rgba(255,154,60,.5)}70%{box-shadow:0 0 0 14px rgba(255,154,60,0)}100%{box-shadow:0 0 0 0 rgba(255,154,60,0)}}
+  .pay-notice .pn-tiger{font-size:34px;line-height:1;filter:drop-shadow(0 2px 3px rgba(91,61,14,.35))}
+  .pay-notice .pn-text{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;text-align:left;position:relative}
+  .pay-notice .pn-text b{font-size:16px;line-height:1.25}
+  .pay-notice .pn-text i{font-style:normal;font-weight:600;font-size:12px;opacity:.8}
+  .pay-notice .pay-go{float:none;flex-shrink:0;position:relative;background:#fff;color:#c46210;
+    border-radius:999px;padding:9px 16px;font-size:15px;font-weight:800;
+    box-shadow:0 2px 8px rgba(91,61,14,.3);animation:pnBob 1.8s ease-in-out infinite}
+  @keyframes pnBob{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+  .pay-head{font-size:44px;text-align:center}
+  .pay-form{background:var(--card);border-radius:var(--radius);padding:16px;margin-top:12px}
+  .pay-note{font-size:13px;color:var(--muted);margin-top:6px}
+  .pay-row{display:flex;align-items:center;gap:8px;margin:10px 0}
+  .pay-row input{padding:10px;border-radius:10px;border:2px solid #e8ddc9;font-size:16px}
+  .btn-paid{width:100%;padding:12px;border-radius:12px;background:#2fa96e;color:#fff;font-weight:700;border:0;margin-top:10px}
+  .pay-form details{margin-top:10px}
+  .pay-form summary{font-size:13px;color:var(--muted);cursor:pointer}
+  .pay-form button{width:100%;padding:12px;border-radius:12px;background:#3d4a63;color:#fff;font-weight:700;border:0}
+  .btn-back{width:100%;padding:12px;border-radius:12px;background:transparent;border:0;margin-top:8px}
+
+  /* ——— компактный режим для телефонов ——— */
+  @media (max-width:760px){
+    .app{padding:12px}
+    .topbar{flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:13px;padding:8px 10px}
+    .soundbox{flex-wrap:wrap}
+    .soundbox button{font-size:15px;padding:7px 10px}
+    input[type=range]{width:104px}
+    button{font-size:14px;padding:10px 16px}
+    .city{width:96%;margin-bottom:20px}
+    .city:nth-child(odd){margin-left:0}
+    .city:nth-child(even){margin-right:0}
+    h2.scr-title{font-size:19px}
+    .pay-notice{gap:10px;padding:12px 14px}
+    .pay-notice .pn-tiger{font-size:28px}
+    .pay-notice .pn-text b{font-size:14px}
+    .pay-notice .pn-text i{font-size:11px}
+    .pay-notice .pay-go{padding:8px 13px;font-size:14px}
+  }
+
+/* ==========================================================
+   УНИВЕРСАЛЬНАЯ АДАПТАЦИЯ ПОД ЛЮБОЙ ЭКРАН ТЕЛЕФОНА
+   Резиновая база (работает на любой ширине) + точки:
+   360 · 480 · 720 · 1080 · 1440 · 2560
+   ========================================================== */
+
+/* --- резиновая база: подстраивается под любой экран --- */
+html, body { overflow-x: hidden; max-width: 100%; }
+.app { max-width: 100%; }
+.screen { max-width: 100%; overflow-x: hidden; }
+.task-mean, .task-py, .progress-line, .fact, .pay-note, .pn-text {
+  overflow-wrap: break-word; word-break: break-word;
+}
+/* Плитки иероглифов сами сжимаются: 8 плиток + зазоры всегда влезают */
+.tile {
+  width: clamp(34px, 10vw, 52px);
+  height: clamp(34px, 10vw, 52px);
+  font-size: clamp(16px, 5vw, 26px);
+  box-shadow: 0 clamp(2px, .5vw, 3px) 0 #b8a585;
+}
+.answer { min-height: clamp(50px, 13vw, 64px); padding: clamp(6px, 1.6vw, 8px); gap: clamp(5px, 1.4vw, 8px); }
+.tiles { gap: clamp(6px, 1.6vw, 8px); }
+.game-buttons { gap: clamp(6px, 1.6vw, 8px); }
+.game-buttons button {
+  flex: 1 1 auto; min-width: 0; min-height: 44px;
+  white-space: nowrap; font-size: clamp(12px, 3.2vw, 14px);
+  padding: clamp(8px, 2vw, 10px) clamp(10px, 2.6vw, 14px);
+}
+.game-buttons button#gm-speak { flex: 0 0 auto; }
+.soundbox button { min-height: 40px; }
+.center button { max-width: 100%; }
+.btn-primary { padding: clamp(12px, 3vw, 16px) clamp(22px, 7vw, 40px); font-size: clamp(17px, 4.5vw, 20px); }
+.card { padding: clamp(14px, 4vw, 22px); max-width: 100%; }
+.card .ch-line { font-size: clamp(38px, 12vw, 54px); min-height: clamp(52px, 15vw, 70px); letter-spacing: clamp(3px, 1.4vw, 6px); margin: clamp(8px, 3vw, 14px) 0; }
+.card .py { font-size: clamp(16px, 4.4vw, 19px); }
+.card .mean { font-size: clamp(14px, 3.8vw, 16px); }
+.postcard { padding: clamp(14px, 4vw, 20px); max-width: 100%; }
+.postcard .pc-emoji { font-size: clamp(48px, 14vw, 70px); }
+.modal { padding: clamp(14px, 4vw, 22px); max-width: min(440px, 100%); }
+.modal .city-emoji { font-size: clamp(44px, 13vw, 64px); }
+.celebrate { font-size: clamp(40px, 12vw, 64px); }
+.menu-tiger { font-size: clamp(56px, 18vw, 96px); }
+.menu-buttons { width: min(260px, 88vw); }
+.menu-buttons button { font-size: clamp(15px, 4vw, 17px); }
+h2.scr-title { font-size: clamp(18px, 5vw, 22px); }
+.task-mean { font-size: clamp(15px, 4.2vw, 18px); }
+.pay-row { flex-wrap: wrap; }
+.pay-row input { flex: 1 1 120px; min-width: 0; width: auto; }
+
+/* --- точка 360×480: самые маленькие экраны --- */
+@media (max-width: 359.98px) {
+  .tile { width: 36px; height: 36px; font-size: 18px; }
+  .game-buttons button { flex: 1 1 42%; font-size: 12px; padding: 8px 8px; }
+  .topbar { font-size: 12px; }
+  .coll-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .set-row { padding: 10px 10px; }
+  input[type=range] { width: 90px !important; }
+}
+
+/* --- точка 480×800: компактные телефоны --- */
+@media (max-width: 479.98px) {
+  .app { padding: 10px; }
+  .game-buttons button { font-size: 13px; padding: 9px 10px; }
+  .coll-grid { gap: 8px; }
+  .coll-card .e { font-size: 34px; }
+  .soundbox button { font-size: 15px; padding: 7px 10px; }
+}
+
+/* --- точка 720×1280: большие телефоны и планшеты в портрете --- */
+@media (max-width: 719.98px) {
+  .app { padding: 12px; }
+  .topbar { flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 13px; padding: 8px 10px; }
+  input[type=range] { width: 110px; }
+  .pay-notice { gap: 10px; padding: 12px 14px; }
+  .pay-notice .pn-tiger { font-size: 28px; }
+  .pay-notice .pn-text b { font-size: 14px; }
+  .pay-notice .pn-text i { font-size: 11px; }
+  .pay-notice .pay-go { padding: 8px 13px; font-size: 14px; }
+}
+
+/* --- точка 1080×1920: крупные телефоны и планшеты --- */
+@media (max-width: 1079.98px) {
+  .app { max-width: 560px; }
+}
+
+/* --- точка 1440×2560: планшеты и небольшие мониторы --- */
+@media (max-width: 1439.98px) {
+  .app { max-width: 600px; }
+}
+
+/* --- шире 1440 (до 2560 и больше): полный размах --- */
+@media (min-width: 1440px) {
+  .app { max-width: 640px; }
+  h2.scr-title { font-size: 24px; }
+  .card .ch-line { font-size: 60px; min-height: 76px; }
+  .task-mean { font-size: 20px; }
+}
+
+/* --- горизонтальный экран (телефон повернули боком, низкие окна) --- */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app { padding: 8px; max-width: none; }
+  .card .ch-line { font-size: 36px; min-height: 46px; margin: 6px 0; }
+  .card { padding: 10px; }
+  .celebrate { font-size: 36px; }
+  .postcard .pc-emoji { font-size: 40px; }
+  .modal { padding: 10px; max-height: 96vh; overflow-y: auto; }
+  .modal .city-emoji { font-size: 36px; }
+  .menu-tiger { font-size: 44px; }
+  .answer { min-height: 44px; margin: 6px 0; }
+  .tiles { margin: 6px 0; }
+  .topbar { margin-bottom: 6px; }
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ГЛАВНОЕ МЕНЮ -->
+  <section id="screen-menu" class="screen active">
+    <div class="menu-tiger">🐯</div>
+    <div class="game-title">🀄 Мозаика</div>
+    <div class="game-sub">Путешествие тигрёнка по Китаю</div>
+    <div class="menu-buttons">
+      <button class="btn-primary" id="btn-start">СТАРТ</button>
+      <button id="btn-records-menu">🏆 Рекорды</button>
+      <button id="btn-collection-menu">📮 Коллекция</button>
+      <button id="btn-settings-menu">⚙️ Настройки</button>
+    </div>
+    <div class="soundbox" id="soundbox-menu"></div>
+  </section>
+
+  <!-- КАРТА -->
+  <section id="screen-map" class="screen">
+    <div class="topbar">
+      <span>🐯 Дней в пути: <b id="m-days">0</b></span>
+      <span>⭐ Очки: <b id="m-score">0</b></span>
+      <span>📮 Открытки: <b id="m-cards">0</b></span>
+    </div>
+    <div class="center"><button id="btn-map-back">← В меню</button></div>
+    <div class="soundbox" id="soundbox-map"></div>
+    <h2 class="scr-title">Карта Китая</h2>
+    <div class="map" id="map-cities"></div>
+  </section>
+
+  <!-- ПОПАП ЛОКАЦИИ -->
+  <div class="modal-back" id="popup">
+    <div class="modal">
+      <div class="city-emoji" id="pp-emoji">🏯</div>
+      <h3 id="pp-name">Пекин</h3>
+      <div class="fact" id="pp-fact"></div>
+      <div class="study" id="pp-study"></div>
+      <button class="btn-primary" id="pp-start" style="font-size:16px;padding:12px 26px">📖 Начать изучение</button>
+      <div><button id="pp-close" style="background:#e8590c;color:#fff;border:none;border-radius:14px;padding:8px 22px;margin-top:8px;font-size:13px;cursor:pointer">закрыть</button></div>
+    </div>
+  </div>
+
+  
+  <!-- ПЛАТЁЖ -->
+  <section id="screen-paywall" class="screen">
+    <div class="pay-head">🐯💛</div>
+    <h2 class="scr-title">💛 Поддержи тигрёнка</h2>
+    <p class="pay-note">Изучение счёта — бесплатно, в подарок тигрёнку 🐯</p>
+    <p class="pay-note">Заплати сколько не жалко — хоть 1 рубль — и весь Китай открыт: все города, открытки и рекорды. Оплата одна на всё время.</p>
+    <div class="pay-form">
+      <label>Сумма:</label>
+      <div class="pay-row"><input type="number" id="pay-amount" min="1" step="1" value="50"> <span>₽</span></div>
+      <button class="btn-primary" id="btn-pay-yk" style="width:100%">💳 Оплатить через ЮKassa</button>
+      <details>
+        <summary>Другой способ оплаты (ЮMoney)</summary>
+        <!-- FORM SECTION -->
+        <form id="ym-form" method="POST" action="https://yoomoney.ru/quickpay/confirm">
+          <input type="hidden" name="receiver" value="410000000000000">
+          <input type="hidden" name="quickpay-form" value="shop">
+          <input type="hidden" name="targets" value="Поддержка тигрёнка — игра Мозаика">
+          <input type="hidden" name="paymentType" value="AC">
+          <div class="pay-row"><input name="sum" id="ym-sum" value="50" style="width:90px;padding:10px;border-radius:10px;border:2px solid #e8ddc9"> <span>₽</span></div>
+          <button type="submit">💳 Оплатить через ЮMoney</button>
+        </form>
+        <!-- END FORM SECTION -->
+        <p class="pay-note">После оплаты ЮMoney нажмите кнопку «Я оплатил» ниже.</p>
+      </details>
+      <button class="btn-paid" id="btn-paid-confirm">✅ Я оплатил — играть дальше</button>
+      <button class="btn-back" id="btn-pay-back">← Пока на карту</button>
+    </div>
+  </section>
+
+  <!-- КАРТОЧКИ -->
+  <section id="screen-cards" class="screen">
+    <div class="progress-line" id="cd-progress">Слово 1 из 5</div>
+    <div class="card-stage"><div class="card" id="cd-card"></div></div>
+    <div class="center" style="margin-top:12px">
+      <button id="cd-mode-study">📖 Изучение</button>
+      <button id="cd-mode-recall">🧠 Вспомнить</button>
+    </div>
+    <div class="center" style="margin-top:10px">
+      <button id="cd-prev">← Назад</button>
+      <button id="cd-next">Дальше →</button>
+    </div>
+    <div class="center" style="margin-top:10px"><button class="btn-primary" id="cd-play" style="font-size:15px;padding:10px 24px">▶ Начать уровень</button></div>
+    <div class="center" style="margin-top:8px"><button id="cd-exit" style="background:transparent;font-size:13px">← На карту</button></div>
+  </section>
+
+  <!-- ИГРА -->
+  <section id="screen-game" class="screen">
+    <div class="progress-line" id="gm-progress"></div>
+    <div class="task-mean" id="gm-mean"></div>
+    <div class="task-py" id="gm-py"></div>
+    <div class="answer" id="gm-answer"></div>
+    <div class="tiles" id="gm-tiles"></div>
+    <div class="center" style="font-size:34px" id="gm-tiger">🐯</div>
+    <div class="game-buttons">
+      <button id="gm-erase">⌫ Стереть</button>
+      <button id="gm-check">✔ Готово</button>
+      <button id="gm-hint">💡 Подсказка</button>
+      <button id="gm-speak">🔊</button>
+    </div>
+    <div class="soundbox" id="soundbox-game"></div>
+    <div class="center" style="margin-top:8px"><button id="gm-exit" style="background:transparent;font-size:13px">← На карту</button></div>
+  </section>
+
+  <!-- ПОБЕДА -->
+  <section id="screen-victory" class="screen">
+    <div class="celebrate center">🐯🎉</div>
+    <div class="postcard" id="vc-card"></div>
+    <div class="new-record center hidden" id="vc-record">🏆 Новый рекорд!</div>
+    <div class="center" style="margin-top:14px">
+      <button class="btn-primary" id="vc-continue" style="font-size:16px;padding:12px 26px">Продолжить путь →</button>
+    </div>
+    </section>
+
+  <!-- КОЛЛЕКЦИЯ -->
+  <section id="screen-collection" class="screen">
+    <h2 class="scr-title">📮 Коллекция открыток</h2>
+    <div class="coll-grid" id="coll-grid"></div>
+    <div class="center" style="margin-top:14px"><button id="coll-back">← В меню</button></div>
+  </section>
+
+  <!-- РЕКОРДЫ -->
+  <section id="screen-records" class="screen">
+    <h2 class="scr-title">🏆 Рекорды</h2>
+    <div id="rec-body"></div>
+    <div class="center" style="margin-top:14px"><button id="rec-back">← В меню</button></div>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section id="screen-settings" class="screen">
+    <h2 class="scr-title">⚙️ Настройки</h2>
+    <div class="set-row"><span>🎵 Громкость музыки</span><input type="range" id="st-music" min="0" max="100"></div>
+    <div class="set-row"><span>🔔 Громкость звуков</span><input type="range" id="st-fx" min="0" max="100"></div>
+    <div class="set-row"><span>🔇 Выключить весь звук</span><input type="checkbox" id="st-mute"></div>
+    <div class="set-row"><span>🗑 Сбросить прогресс</span><button id="st-reset" style="background:var(--bad);font-size:13px;padding:8px 14px">Сбросить</button></div>
+    <div class="center" style="margin-top:14px"><button id="set-back">← В меню</button></div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   КОНТЕНТ: города, словари, блок цифр
+   ============================================================ */
+var KEYMAP = {
+  '一':'1️⃣','二':'2️⃣','三':'3️⃣','四':'4️⃣','五':'5️⃣','六':'6️⃣','七':'7️⃣','八':'8️⃣','九':'9️⃣','十':'🔟','百':'💯','千':'🧮',
+  '个':'🧍','只':'🐾','猫':'🐱','中':'🎯','国':'🇨🇳','北':'🏛️','京':'🏯','人':'🧍','民':'👥','心':'❤️','大':'🐘',
+  '电':'⚡','话':'💬','城':'🏙️','沪':'🌆','高':'🗼','夜':'🌙','西':'🧭','安':'🗿','兵':'⚔️','老':'👴',
+  '成':'✅','都':'🌆','熊':'🐻','竹':'🎋','吃':'🍜','茶':'🍵','湖':'🏞️','美':'🌸','水':'💧',
+  '山':'⛰️','河':'🏞️','绿':'🌿','桂':'🌳','林':'🌲','石':'🪨','冰':'🧊','雪':'❄️','冷':'🥶','冬':'🧣',
+  '海':'🌊','沙':'🏖️','浪':'🏄','鱼':'🐟','港':'⚓','灯':'💡','天':'☁️','寺':'🛕','白':'🕊️','云':'☁️',
+  '门':'🚪','书':'📖','日':'☀️','月':'🌕','火':'🔥','米':'🍚','羊':'🐑','手':'✋','口':'👄','飞':'🪁','雨':'🌧️','木':'🌳',
+  '广':'🌉','州':'🏞️','早':'🌅','点':'📍','苏':'🌸','园':'🏯','丝':'🧵','桥':'🌉',
+  '夏':'🌞','岛':'🏝️','重':'⚖️','庆':'🎆','锅':'🍲','辣':'🌶️',
+  '武':'🥋','汉':'🐉','长':'📏','江':'🚢','面':'🍜','南':'🧭','墙':'🧱','鸭':'🦆',
+  '新':'✨','快':'⚡','楼':'🏢','建':'🏗️','车':'🚗','连':'🔗','虎':'🐯','洋':'🌊','贝':'🐚',
+  '昆':'🌄','明':'🔆','春':'🌱','花':'🌸','暖':'🌤️','丽':'🌺','古':'🏺','街':'🏮','马':'🐎',
+  '张':'📜','家':'🏠','界':'🗺️','峰':'⛰️','同':'🤝','洞':'🕳️','佛':'🙏','龙':'🐲',
+  '洛':'💧','阳':'☀️','红':'🔴','远':'🔭','甜':'🍬','瓜':'🍉','热':'🥵','泉':'⛲','沟':'🏞️',
+  '亚':'🌏','椰':'🥥','船':'⛵','虾':'🦐','福':'🏮','梅':'🍒','汤':'🥣',
+  '兰':'🌷','牛':'🐄','平':'☯️','遥':'🛣️','店':'🏪','钱':'🪙',
+  '呼':'📣','和':'🕊️','草':'🌾','原':'🏕️','奶':'🥛','歌':'🎵'
+};
+function keyFor(ch){ return KEYMAP[ch] || '🀄'; }
+
+var NOISE = ['门','书','日','月','火','米','羊','手','口','飞','雨','木'];
+
+var CITIES = [
+  {id:'num1', branch:true, name:'Цифры I', emoji:'🔢',
+   fact:'Начнём с самого простого: китайские цифры 一, 二, 三 — это счётные палочки. Идеальные первые иероглифы!',
+   theme:'один — пять',
+   words:[
+     {ch:'一', py:'yī', mean:'один'},
+     {ch:'二', py:'èr', mean:'два'},
+     {ch:'三', py:'sān', mean:'три'},
+     {ch:'四', py:'sì', mean:'четыре'},
+     {ch:'五', py:'wǔ', mean:'пять'}
+   ]},
+  {id:'num2', branch:true, name:'Цифры II', emoji:'🔢',
+   fact:'Шесть 七 八 九 十 — дальше палочки превращаются в крючки и кресты. Ничего страшного!',
+   theme:'шесть — десять',
+   words:[
+     {ch:'六', py:'liù', mean:'шесть'},
+     {ch:'七', py:'qī', mean:'семь'},
+     {ch:'八', py:'bā', mean:'восемь'},
+     {ch:'九', py:'jiǔ', mean:'девять'},
+     {ch:'十', py:'shí', mean:'десять'}
+   ]},
+  {id:'num3', branch:true, name:'Цифры III', emoji:'🔢',
+   fact:'百 — сто, 千 — тысяча. А ещё цифры умеют считать: 三个人 — «три человека»!',
+   theme:'сотни, тысячи, счёт',
+   words:[
+     {ch:'百', py:'bǎi', mean:'сто'},
+     {ch:'千', py:'qiān', mean:'тысяча'},
+     {ch:'一百', py:'yìbǎi', mean:'сто'},
+     {ch:'三个人', py:'sān gè rén', mean:'три человека'},
+     {ch:'十只猫', py:'shí zhī māo', mean:'десять кошек'}
+   ]},
+  {id:'beijing', name:'Пекин', emoji:'🏯',
+   fact:'Столица Китая. Рядом — Великая стена, а в центре города — Запретный город, где жили императоры.',
+   theme:'страна, народ, сердце',
+   words:[
+     {ch:'中国', py:'Zhōngguó', mean:'Китай'},
+     {ch:'北京', py:'Běijīng', mean:'Пекин'},
+     {ch:'人民', py:'rénmín', mean:'народ'},
+     {ch:'心', py:'xīn', mean:'сердце'},
+     {ch:'大', py:'dà', mean:'большой'}
+   ]},
+  {id:'shanghai', name:'Шанхай', emoji:'🌃',
+   fact:'Небоскрёбы и Набережная Хуанпу. Шанхай — самый быстрый и современный город Китая.',
+   theme:'телефон, трамвай, город',
+   words:[
+     {ch:'上海', py:'Shànghǎi', mean:'Шанхай'},
+     {ch:'电话', py:'diànhuà', mean:'телефон'},
+     {ch:'城市', py:'chéngshì', mean:'город'},
+     {ch:'高', py:'gāo', mean:'высокий'},
+     {ch:'夜', py:'yè', mean:'ночь'}
+   ]},
+  {id:'xian', name:'Сиань', emoji:'🗿',
+   fact:'Древняя столица и дом Терракотовой армии — тысячи глифных воинов стоят тут больше 2000 лет.',
+   theme:'большой, старый, воин',
+   words:[
+     {ch:'西安', py:'Xī’ān', mean:'Сиань'},
+     {ch:'兵', py:'bīng', mean:'воин'},
+     {ch:'老', py:'lǎo', mean:'старый'},
+     {ch:'大', py:'dà', mean:'большой'},
+     {ch:'中', py:'zhōng', mean:'середина'}
+   ]},
+  {id:'hangzhou', name:'Ханчжоу', emoji:'🍵',
+   fact:'Озеро Сиху и чайные плантации. Здесь выращивают знаменитый зелёный чай Лунцзин.',
+   theme:'вода, чай, красивый',
+   words:[
+     {ch:'杭州', py:'Hángzhōu', mean:'Ханчжоу'},
+     {ch:'水', py:'shuǐ', mean:'вода'},
+     {ch:'茶', py:'chá', mean:'чай'},
+     {ch:'湖', py:'hú', mean:'озеро'},
+     {ch:'美', py:'měi', mean:'красивый'}
+   ]},
+  {id:'chengdu', name:'Чэнду', emoji:'🐼',
+   fact:'Бамбуковый лес и большие панды! В Чэнду живёт центр разведения панд.',
+   theme:'бамбук, медведь, есть',
+   words:[
+     {ch:'成都', py:'Chéngdū', mean:'Чэнду'},
+     {ch:'熊猫', py:'xióngmāo', mean:'панда'},
+     {ch:'竹', py:'zhú', mean:'бамбук'},
+     {ch:'吃', py:'chī', mean:'есть'},
+     {ch:'茶', py:'chá', mean:'чай'}
+   ]},
+  {id:'guilin', name:'Гуйлинь', emoji:'⛰️',
+   fact:'Карстовые горы и река Лицзян. Именно этот пейзаж напечатан на купюре 20 юаней.',
+   theme:'гора, река, зелёный',
+   words:[
+     {ch:'桂林', py:'Guìlín', mean:'Гуйлинь'},
+     {ch:'山', py:'shān', mean:'гора'},
+     {ch:'河', py:'hé', mean:'река'},
+     {ch:'绿', py:'lǜ', mean:'зелёный'},
+     {ch:'石', py:'shí', mean:'камень'}
+   ]},
+  {id:'harbin', name:'Харбин', emoji:'🧊',
+   fact:'Ледовый фестиваль: изо льда строят целые города с фонарями. Зимой тут минус 25!',
+   theme:'лёд, зима, холод',
+   words:[
+     {ch:'哈尔滨', py:'Hā’ěrbīn', mean:'Харбин'},
+     {ch:'冰', py:'bīng', mean:'лёд'},
+     {ch:'雪', py:'xuě', mean:'снег'},
+     {ch:'冷', py:'lěng', mean:'холодный'},
+     {ch:'冬', py:'dōng', mean:'зима'}
+   ]},
+  {id:'qingdao', name:'Циндао', emoji:'🌊',
+   fact:'Море и пляжи. Циндао — морской курорт Китая и родина знаменитого пива.',
+   theme:'море, песок, волна',
+   words:[
+     {ch:'青岛', py:'Qīngdǎo', mean:'Циндао'},
+     {ch:'海', py:'hǎi', mean:'море'},
+     {ch:'沙', py:'shā', mean:'песок'},
+     {ch:'浪', py:'làng', mean:'волна'},
+     {ch:'鱼', py:'yú', mean:'рыба'}
+   ]},
+  {id:'hongkong', name:'Гонконг', emoji:'🌉',
+   fact:'Небоскрёбы и гавань. Вечером здесь показывает световое шоу «Симфония огней».',
+   theme:'высокий, город, ночь',
+   words:[
+     {ch:'香港', py:'Xiānggǎng', mean:'Гонконг'},
+     {ch:'港', py:'gǎng', mean:'порт'},
+     {ch:'高', py:'gāo', mean:'высокий'},
+     {ch:'夜', py:'yè', mean:'ночь'},
+     {ch:'灯', py:'dēng', mean:'фонарь'}
+   ]},
+  {id:'lhasa', name:'Лхаса', emoji:'🏔️',
+   fact:'Дворец Потала на высоте 3650 метров — «крыша мира». Финал большого путешествия!',
+   theme:'небо, храм, белый',
+   words:[
+     {ch:'拉萨', py:'Lāsà', mean:'Лхаса'},
+     {ch:'天', py:'tiān', mean:'небо'},
+     {ch:'寺', py:'sì', mean:'храм'},
+     {ch:'白', py:'bái', mean:'белый'},
+     {ch:'云', py:'yún', mean:'облако'}
+   ]},
+  {id:'guangzhou', name:'Гуанчжоу', emoji:'🍜',
+   fact:'Город еды! Здесь на завтрак пьют утренний чай и едят димсамы — маленькие пирожки на пару.',
+   theme:'еда, утро, рис',
+   words:[
+     {ch:'州', py:'zhōu', mean:'город, округ'},
+     {ch:'广', py:'guǎng', mean:'широкий'},
+     {ch:'早', py:'zǎo', mean:'утро'},
+     {ch:'点', py:'diǎn', mean:'точка; закуска'},
+     {ch:'米', py:'mǐ', mean:'рис'}
+   ]},
+  {id:'suzhou', name:'Сучжоу', emoji:'🪷',
+   fact:'Город садов и шёлка. Здесь 69 классических садов, а шёлк делали уже 4000 лет назад!',
+   theme:'сад, шёлк, мост',
+   words:[
+     {ch:'苏', py:'sū', mean:'возрождаться (Сучжоу)'},
+     {ch:'园', py:'yuán', mean:'сад'},
+     {ch:'丝', py:'sī', mean:'шёлк'},
+     {ch:'桥', py:'qiáo', mean:'мост'},
+     {ch:'水', py:'shuǐ', mean:'вода'}
+   ]},
+  {id:'xiamen', name:'Сямынь', emoji:'🏝️',
+   fact:'Морской город с островом Гуланъюй — там запрещены машины, только музыка и пение соловьёв!',
+   theme:'море, чай, остров',
+   words:[
+     {ch:'门', py:'mén', mean:'дверь'},
+     {ch:'夏', py:'xià', mean:'лето'},
+     {ch:'岛', py:'dǎo', mean:'остров'},
+     {ch:'海', py:'hǎi', mean:'море'},
+     {ch:'茶', py:'chá', mean:'чай'}
+   ]},
+  {id:'chongqing', name:'Чунцин', emoji:'🌶️',
+   fact:'Самый острый город Китая! Здесь родился хого (китайский самовар) — огненный котёл с перцем.',
+   theme:'огонь, котёл, перец',
+   words:[
+     {ch:'重', py:'zhòng', mean:'тяжёлый'},
+     {ch:'庆', py:'qìng', mean:'праздник'},
+     {ch:'火', py:'huǒ', mean:'огонь'},
+     {ch:'锅', py:'guō', mean:'котел, хого'},
+     {ch:'辣', py:'là', mean:'острый'}
+   ]},
+  {id:'wuhan', name:'Ухань', emoji:'🌉',
+   fact:'Через Янцзы здесь построен первый мост Китая. А сухая лапша — завтрак номер один!',
+   theme:'река, мост, лапша',
+   words:[
+     {ch:'武', py:'wǔ', mean:'военный'},
+     {ch:'汉', py:'hàn', mean:'Хань; китайский'},
+     {ch:'长', py:'cháng', mean:'длинный'},
+     {ch:'江', py:'jiāng', mean:'река'},
+     {ch:'面', py:'miàn', mean:'лапша'}
+   ]},
+  {id:'nanjing', name:'Нанкин', emoji:'🧱',
+   fact:'Древняя столица шести династий. Стена города — длиной 35 км, самая длинная в мире!',
+   theme:'стена, юг, утка',
+   words:[
+     {ch:'南', py:'nán', mean:'юг'},
+     {ch:'京', py:'jīng', mean:'столица'},
+     {ch:'墙', py:'qiáng', mean:'стена'},
+     {ch:'鸭', py:'yā', mean:'утка'},
+     {ch:'灯', py:'dēng', mean:'фонарь'}
+   ]},
+  {id:'shenzhen', name:'Шэньчжэнь', emoji:'🌆',
+   fact:'Сорок лет назад это была деревня, а теперь — город небоскрёбов и телефонов. Растёт быстрее всех!',
+   theme:'новый, быстрый, дом',
+   words:[
+     {ch:'新', py:'xīn', mean:'новый'},
+     {ch:'快', py:'kuài', mean:'быстрый'},
+     {ch:'楼', py:'lóu', mean:'многоэтажный дом'},
+     {ch:'建', py:'jiàn', mean:'строить'},
+     {ch:'车', py:'chē', mean:'машина'}
+   ]},
+  {id:'dalian', name:'Далянь', emoji:'🐯',
+   fact:'Город у моря с парком «Тигр на востоке». Здесь чистейшие пляжи и морские аквариумы!',
+   theme:'тигр, пляж, ракушка',
+   words:[
+     {ch:'连', py:'lián', mean:'соединять'},
+     {ch:'虎', py:'hǔ', mean:'тигр'},
+     {ch:'沙', py:'shā', mean:'песок'},
+     {ch:'洋', py:'yáng', mean:'океан'},
+     {ch:'贝', py:'bèi', mean:'ракушка'}
+   ]},
+  {id:'kunming', name:'Куньмин', emoji:'🌷',
+   fact:'Город вечной весны: цветёт круглый год! Здесь живут чайные розы и симпатичные черепахи-камни.',
+   theme:'весна, цветок, свет',
+   words:[
+     {ch:'昆', py:'kūn', mean:'старший (Куньмин)'},
+     {ch:'明', py:'míng', mean:'светлый'},
+     {ch:'春', py:'chūn', mean:'весна'},
+     {ch:'花', py:'huā', mean:'цветок'},
+     {ch:'暖', py:'nuǎn', mean:'тёплый'}
+   ]},
+  {id:'lijiang', name:'Лицзян', emoji:'🏞️',
+   fact:'Старинный городок 800 лет с канальцами и мостиками. А рядом — гора Ящик Снега до неба!',
+   theme:'древний, улица, лошадь',
+   words:[
+     {ch:'丽', py:'lì', mean:'красивый'},
+     {ch:'江', py:'jiāng', mean:'река'},
+     {ch:'古', py:'gǔ', mean:'древний'},
+     {ch:'街', py:'jiē', mean:'улица'},
+     {ch:'马', py:'mǎ', mean:'лошадь'}
+   ]},
+  {id:'zhangjiajie', name:'Чжанцзяцзе', emoji:'⛰️',
+   fact:'Горы-столпы, которые летали в фильме «Аватар»! Три тысячи каменных колонн до неба.',
+   theme:'пик, дом, мир',
+   words:[
+     {ch:'张', py:'zhāng', mean:'растягивать'},
+     {ch:'家', py:'jiā', mean:'дом, семья'},
+     {ch:'界', py:'jiè', mean:'граница; мир'},
+     {ch:'峰', py:'fēng', mean:'пик'},
+     {ch:'云', py:'yún', mean:'облако'}
+   ]},
+  {id:'datong', name:'Датун', emoji:'🗿',
+   fact:'Пещеры Юньган: 51 000 будд, вырезанных прямо в скале. Самый большой — 17 метров в высоту!',
+   theme:'вместе, пещера, дракон',
+   words:[
+     {ch:'大', py:'dà', mean:'большой'},
+     {ch:'同', py:'tóng', mean:'одинаковый'},
+     {ch:'洞', py:'dòng', mean:'пещера'},
+     {ch:'佛', py:'fó', mean:'будда'},
+     {ch:'龙', py:'lóng', mean:'дракон'}
+   ]},
+  {id:'luoyang', name:'Лоян', emoji:'🌸',
+   fact:'Древняя столица, где каждый апрель цветут пионы-облака. Восемь династий правили отсюда!',
+   theme:'цветок, солнце, красный',
+   words:[
+     {ch:'洛', py:'luò', mean:'река Ло'},
+     {ch:'阳', py:'yáng', mean:'солнце'},
+     {ch:'花', py:'huā', mean:'цветок'},
+     {ch:'红', py:'hóng', mean:'красный'},
+     {ch:'老', py:'lǎo', mean:'старый'}
+   ]},
+  {id:'urumqi', name:'Урумчи', emoji:'🍉',
+   fact:'Самый далёкий от моря большой город на Земле! Зато здесь сладкие дыни и кипят родники.',
+   theme:'далеко, сладкий, дыня',
+   words:[
+     {ch:'远', py:'yuǎn', mean:'далёкий'},
+     {ch:'羊', py:'yáng', mean:'баран'},
+     {ch:'甜', py:'tián', mean:'сладкий'},
+     {ch:'瓜', py:'guā', mean:'дыня'},
+     {ch:'大', py:'dà', mean:'большой'}
+   ]},
+  {id:'turpan', name:'Турфан', emoji:'🍇',
+   fact:'Самое жаркое место Китая — «огненные горы» до +70°C на песке. Зато в оврагах зреет виноград!',
+   theme:'жаркий, родник, овраг',
+   words:[
+     {ch:'热', py:'rè', mean:'жаркий'},
+     {ch:'火', py:'huǒ', mean:'огонь'},
+     {ch:'泉', py:'quán', mean:'родник'},
+     {ch:'沟', py:'gōu', mean:'овраг'},
+     {ch:'甜', py:'tián', mean:'сладкий'}
+   ]},
+  {id:'sanya', name:'Санья', emoji:'🌴',
+   fact:'Китайские тропики: пальмы, белый песок и кокосы. Сюда летят, как на Гавайи!',
+   theme:'кокос, лодка, креветка',
+   words:[
+     {ch:'亚', py:'yà', mean:'Азия'},
+     {ch:'椰', py:'yē', mean:'кокос'},
+     {ch:'船', py:'chuán', mean:'лодка'},
+     {ch:'虾', py:'xiā', mean:'креветка'},
+     {ch:'海', py:'hǎi', mean:'море'}
+   ]},
+  {id:'fuzhou', name:'Фучжоу', emoji:'🏮',
+   fact:'Город счастья — так переводится имя! Улицы в фикусах, а в посуде знаменитый суп со сливой-мэй.',
+   theme:'счастье, слива, суп',
+   words:[
+     {ch:'福', py:'fú', mean:'счастье'},
+     {ch:'州', py:'zhōu', mean:'город, округ'},
+     {ch:'梅', py:'méi', mean:'слива'},
+     {ch:'汤', py:'tāng', mean:'суп'},
+     {ch:'山', py:'shān', mean:'гора'}
+   ]},
+  {id:'lanzhou', name:'Ланьчжоу', emoji:'🥣',
+   fact:'Здесь тянут знаменитую лапшу вручную — из одного куска теста! А Жёлтая река течёт прямо в городе.',
+   theme:'орхидея, корова, лапша',
+   words:[
+     {ch:'兰', py:'lán', mean:'орхидея'},
+     {ch:'州', py:'zhōu', mean:'город, округ'},
+     {ch:'牛', py:'niú', mean:'корова, говядина'},
+     {ch:'面', py:'miàn', mean:'лапша'},
+     {ch:'河', py:'hé', mean:'река'}
+   ]},
+  {id:'pingyao', name:'Пинъяо', emoji:'🏦',
+   fact:'Город-музей под защитой ЮНЕСКО: стены династии Мин и первые банки Китая 200 лет назад!',
+   theme:'ровный, деньги, лавка',
+   words:[
+     {ch:'平', py:'píng', mean:'ровный, мирный'},
+     {ch:'遥', py:'yáo', mean:'далёкий'},
+     {ch:'城', py:'chéng', mean:'город'},
+     {ch:'店', py:'diàn', mean:'лавка, магазин'},
+     {ch:'钱', py:'qián', mean:'деньги'}
+   ]},
+  {id:'huhhot', name:'Хух-Хото', emoji:'🐎',
+   fact:'«Голубой город» на краю степи! Пастухи поют песни, пьют чай с молоком и скачут на лошадях.',
+   theme:'степь, трава, песня',
+   words:[
+     {ch:'呼', py:'hū', mean:'звать'},
+     {ch:'和', py:'hé', mean:'и'},
+     {ch:'草', py:'cǎo', mean:'трава'},
+     {ch:'原', py:'yuán', mean:'равнина, степь'},
+     {ch:'歌', py:'gē', mean:'песня'}
+   ]},
+  {id:'macao', name:'Макао', emoji:'🎡',
+   fact:'Макао — бывшая португальская колония: на улицах португальские вывески, башни-маяки и руины собора Святого Павла. Сегодня это самый «казиношный» город Азии — сюда едут за шоу и ночными огнями!',
+   theme:'огни, море, яхты',
+   words:[
+     {ch:'澳', py:'ào', mean:'Макао (сокращённо)'},
+     {ch:'灯', py:'dēng', mean:'фонарь'},
+     {ch:'夜', py:'yè', mean:'ночь'},
+     {ch:'船', py:'chuán', mean:'корабль'},
+     {ch:'门', py:'mén', mean:'ворота'}
+   ]},
+  {id:'dunhuang', name:'Дуньхуан', emoji:'🐪',
+   fact:'Дуньхуан — оазис на Шёлковом пути, где караваны отдыхали тысячи лет. В пещерах Могао спрятаны тысячи буддийских фресок, а поющие пески Миншао гудят под ветром!',
+   theme:'пески, фрески, оазис',
+   words:[
+     {ch:'沙', py:'shā', mean:'песок'},
+     {ch:'路', py:'lù', mean:'путь'},
+     {ch:'画', py:'huà', mean:'картина'},
+     {ch:'佛', py:'fó', mean:'будда'},
+     {ch:'月', py:'yuè', mean:'луна'}
+   ]},
+  {id:'kashgar', name:'Кашгар', emoji:'🕌',
+   fact:'Кашгар — древний город на западе Китая, где узкие улочки соседствуют с шумным воскресным базаром. Тысячи лет здесь торговали шёлком, чаем и лошадьми.',
+   theme:'базар, шёлк, горы',
+   words:[
+     {ch:'巴扎', py:'bāzhā', mean:'базар'},
+     {ch:'丝', py:'sī', mean:'шёлк'},
+     {ch:'茶', py:'chá', mean:'чай'},
+     {ch:'马', py:'mǎ', mean:'лошадь'},
+     {ch:'馕', py:'náng', mean:'лепёшка-наан'}
+   ]},
+  {id:'dali', name:'Дали', emoji:'⛰️',
+   fact:'Дали стоит между снежными горами Цаншань и огромным озером Эрхай. Когда-то это была столица царства Наньчжао, а местный мрамор славится на весь Китай!',
+   theme:'озеро, горы, мрамор',
+   words:[
+     {ch:'湖', py:'hú', mean:'озеро'},
+     {ch:'山', py:'shān', mean:'гора'},
+     {ch:'云', py:'yún', mean:'облако'},
+     {ch:'石', py:'shí', mean:'камень'},
+     {ch:'花', py:'huā', mean:'цветок'}
+   ]},
+  {id:'xishuangbanna', name:'Сишуанбаньна', emoji:'🐘',
+   fact:'Сишуанбаньна — тропические джунгли на самом юге Китая: дикие слоны, реки и чай пуэр. Народность дай каждый апрель отмечает фестиваль воды — обливаются от души!',
+   theme:'джунгли, слоны, чай',
+   words:[
+     {ch:'象', py:'xiàng', mean:'слон'},
+     {ch:'水', py:'shuǐ', mean:'вода'},
+     {ch:'林', py:'lín', mean:'лес'},
+     {ch:'茶', py:'chá', mean:'чай'},
+     {ch:'雨', py:'yǔ', mean:'дождь'}
+   ]},
+  {id:'guiyang', name:'Гуйян', emoji:'🌿',
+   fact:'Гуйян называют «городом леса»: вокруг тысячи зелёных холмов и карстовых пиков. Летом здесь прохладно, а знаменитый соус «лаоганьма» родился именно здесь.',
+   theme:'прохлада, лес, соус',
+   words:[
+     {ch:'凉', py:'liáng', mean:'прохладный'},
+     {ch:'树', py:'shù', mean:'дерево'},
+     {ch:'辣', py:'là', mean:'острый'},
+     {ch:'泉', py:'quán', mean:'родник'},
+     {ch:'桥', py:'qiáo', mean:'мост'}
+   ]},
+  {id:'haikou', name:'Хайкоу', emoji:'🌴',
+   fact:'Хайкоу — столица тропического острова Хайнань. Кокосовые пальмы, пляжи и круглый год лето: даже зимой около +20!',
+   theme:'море, пальмы, жара',
+   words:[
+     {ch:'椰', py:'yē', mean:'кокос'},
+     {ch:'海', py:'hǎi', mean:'море'},
+     {ch:'沙', py:'shā', mean:'песок'},
+     {ch:'热', py:'rè', mean:'жаркий'},
+     {ch:'船', py:'chuán', mean:'лодка'}
+   ]},
+  {id:'changsha', name:'Чанша', emoji:'🌶️',
+   fact:'Чанша — столица Хунани, родина самой острой кухни Китая. А ещё здесь найдена древнейшая шёлковая карта мира — ей больше двух тысяч лет!',
+   theme:'острое, огонь, звёзды',
+   words:[
+     {ch:'辣', py:'là', mean:'острый'},
+     {ch:'火', py:'huǒ', mean:'огонь'},
+     {ch:'汤', py:'tāng', mean:'суп'},
+     {ch:'茶', py:'chá', mean:'чай'},
+     {ch:'星', py:'xīng', mean:'звезда'}
+   ]},
+  {id:'nanchang', name:'Наньчан', emoji:'🏮',
+   fact:'Наньчан стоит на реке Гань и славится павильоном Тэнван — его воспел поэт Ван Бо. Летом над рекой пускают тысячи светящихся фонариков.',
+   theme:'река, башни, фонари',
+   words:[
+     {ch:'江', py:'jiāng', mean:'река'},
+     {ch:'楼', py:'lóu', mean:'башня'},
+     {ch:'灯', py:'dēng', mean:'фонарь'},
+     {ch:'桥', py:'qiáo', mean:'мост'},
+     {ch:'月', py:'yuè', mean:'луна'}
+   ]},
+  {id:'wuxi', name:'Уси', emoji:'🐟',
+   fact:'Уси стоит на огромном озере Тайху и зовётся «городом риса и рыб». Здесь делают знаменитые глиняные фигурки Хуэйшань — смешные человечки с улыбками!',
+   theme:'озеро, рис, глина',
+   words:[
+     {ch:'湖', py:'hú', mean:'озеро'},
+     {ch:'鱼', py:'yú', mean:'рыба'},
+     {ch:'米', py:'mǐ', mean:'рис'},
+     {ch:'泥', py:'ní', mean:'глина'},
+     {ch:'桥', py:'qiáo', mean:'мост'}
+   ]},
+  {id:'ningbo', name:'Нинбо', emoji:'⛵',
+   fact:'Нинбо — один из самых древних портов Китая: он торговал с миром ещё во времена династии Тан. В храме Баогуо крыша держится без единого гвоздя!',
+   theme:'порт, море, храм',
+   words:[
+     {ch:'港', py:'gǎng', mean:'порт'},
+     {ch:'海', py:'hǎi', mean:'море'},
+     {ch:'船', py:'chuán', mean:'корабль'},
+     {ch:'佛', py:'fó', mean:'будда'},
+     {ch:'鱼', py:'yú', mean:'рыба'}
+   ]},
+  {id:'wenzhou', name:'Вэньчжоу', emoji:'💼',
+   fact:'Вэньчжоу — родина знаменитых китайских предпринимателей: почти в каждой стране мира есть вэньчжоуская лавочка. А ещё здесь горы Яньданшань причудливой формы.',
+   theme:'горы, торговля, смекалка',
+   words:[
+     {ch:'山', py:'shān', mean:'гора'},
+     {ch:'海', py:'hǎi', mean:'море'},
+     {ch:'商', py:'shāng', mean:'торговец'},
+     {ch:'桥', py:'qiáo', mean:'мост'},
+     {ch:'茶', py:'chá', mean:'чай'}
+   ]},
+  {id:'jinan', name:'Цзинань', emoji:'⛲',
+   fact:'Цзинань — «город семидесяти двух источников»: родниковая вода бьёт прямо из-под земли. Самый известный — Баоту, «Прыгающий родник», а вокруг растут плакучие ивы.',
+   theme:'источники, вода, ивы',
+   words:[
+     {ch:'泉', py:'quán', mean:'источник'},
+     {ch:'水', py:'shuǐ', mean:'вода'},
+     {ch:'湖', py:'hú', mean:'озеро'},
+     {ch:'柳', py:'liǔ', mean:'ива'},
+     {ch:'荷', py:'hé', mean:'лотос'}
+   ]},
+  {id:'zhengzhou', name:'Чжэнчжоу', emoji:'🥋',
+   fact:'Чжэнчжоу — древний узел дорог, рядом стояла столица династии Шан. А неподалёку — знаменитый монастырь Шаолинь, родина кунг-фу!',
+   theme:'Шаолинь, дороги, история',
+   words:[
+     {ch:'寺', py:'sì', mean:'храм'},
+     {ch:'拳', py:'quán', mean:'кулак'},
+     {ch:'铁', py:'tiě', mean:'железо'},
+     {ch:'城', py:'chéng', mean:'город'},
+     {ch:'树', py:'shù', mean:'дерево'}
+   ]},
+  {id:'hefei', name:'Хэфэй', emoji:'🔬',
+   fact:'Хэфэй называют «городом науки»: здесь стоит EAST — «искусственное солнце», экспериментальный термоядерный реактор. Учёные со всего мира приезжают смотреть на него!',
+   theme:'наука, солнце, озеро',
+   words:[
+     {ch:'科', py:'kē', mean:'наука'},
+     {ch:'阳', py:'yáng', mean:'солнце'},
+     {ch:'湖', py:'hú', mean:'озеро'},
+     {ch:'学', py:'xué', mean:'учение'},
+     {ch:'星', py:'xīng', mean:'звезда'}
+   ]},
+  {id:'shijiazhuang', name:'Шицзячжуан', emoji:'🚄',
+   fact:'Шицзячжуан — молодой город-перекрёсток скоростных поездов. Неподалёку стоит мост Чжаочжоу — старейший каменный арочный мост Китая, ему более 1400 лет!',
+   theme:'мосты, поезда, камень',
+   words:[
+     {ch:'桥', py:'qiáo', mean:'мост'},
+     {ch:'铁', py:'tiě', mean:'железо'},
+     {ch:'山', py:'shān', mean:'гора'},
+     {ch:'石', py:'shí', mean:'камень'},
+     {ch:'车', py:'chē', mean:'машина'}
+   ]},
+  {id:'taiyuan', name:'Тайюань', emoji:'🍜',
+   fact:'Тайюань — столица Шаньси, город угля и мостов. Здесь делают знаменитый шаньсийский уксус, а в храме Цзиньцы живут древние деревянные скульптуры.',
+   theme:'уголь, уксус, храмы',
+   words:[
+     {ch:'煤', py:'méi', mean:'уголь'},
+     {ch:'醋', py:'cù', mean:'уксус'},
+     {ch:'庙', py:'miào', mean:'храм'},
+     {ch:'桥', py:'qiáo', mean:'мост'},
+     {ch:'面', py:'miàn', mean:'лапша'}
+   ]},
+  {id:'xining', name:'Синин', emoji:'🏔️',
+   fact:'Синин — ворота Тибета: отсюда начинается путь к священному озеру Цинхай. Летом берега озера покрываются жёлтым ковром рапсовых цветов!',
+   theme:'горы, озеро, рапс',
+   words:[
+     {ch:'湖', py:'hú', mean:'озеро'},
+     {ch:'山', py:'shān', mean:'гора'},
+     {ch:'羊', py:'yáng', mean:'овца'},
+     {ch:'花', py:'huā', mean:'цветок'},
+     {ch:'茶', py:'chá', mean:'чай'}
+   ]},
+  {id:'yinchuan', name:'Иньчуань', emoji:'🍇',
+   fact:'Иньчуань стоит у реки Хуанхэ на краю пустыни Тэнгэр. Здесь сохранились загадочные «пирамиды» тангутских царей — и зреют виноградники!',
+   theme:'пески, вино, пагоды',
+   words:[
+     {ch:'河', py:'hé', mean:'река'},
+     {ch:'沙', py:'shā', mean:'песок'},
+     {ch:'塔', py:'tǎ', mean:'пагода'},
+     {ch:'羊', py:'yáng', mean:'овца'},
+     {ch:'葡萄', py:'pútáo', mean:'виноград'}
+   ]},
+  {id:'changchun', name:'Чанчунь', emoji:'🚗',
+   fact:'Чанчунь — «город автомобилей»: здесь работал первый автозавод Китая. А зимой город превращается в парк ледяных скульптур!',
+   theme:'автомобили, зима, кино',
+   words:[
+     {ch:'车', py:'chē', mean:'машина'},
+     {ch:'雪', py:'xuě', mean:'снег'},
+     {ch:'冰', py:'bīng', mean:'лёд'},
+     {ch:'树', py:'shù', mean:'дерево'},
+     {ch:'花', py:'huā', mean:'цветок'}
+   ]},
+  {id:'shenyang', name:'Шэньян', emoji:'🐉',
+   fact:'Шэньян — столица маньчжурских императоров: их дворец похож на уменьшенный Запретный город Пекина. Зимой здесь настоящий северный мороз и снег!',
+   theme:'дворец, драконы, история',
+   words:[
+     {ch:'宫', py:'gōng', mean:'дворец'},
+     {ch:'龙', py:'lóng', mean:'дракон'},
+     {ch:'城', py:'chéng', mean:'город'},
+     {ch:'雪', py:'xuě', mean:'снег'},
+     {ch:'铁', py:'tiě', mean:'железо'}
+   ]},
+  {id:'qinghuangdao', name:'Цинхуандао', emoji:'🏖️',
+   fact:'Цинхуандао — единственный город Китая, названный в честь императора Цинь Шихуана. Здесь пляжи Бэйдайхэ, а рядом — Шаньхайгуань, «первый проход Поднебесной» на Великой стене.',
+   theme:'пляжи, море, стена',
+   words:[
+     {ch:'海', py:'hǎi', mean:'море'},
+     {ch:'波', py:'bō', mean:'волна'},
+     {ch:'沙', py:'shā', mean:'песок'},
+     {ch:'城', py:'chéng', mean:'стена'},
+     {ch:'山', py:'shān', mean:'гора'}
+   ]},
+];
+
+/* ============================================================
+   СОХРАНЕНИЯ (браузерный аналог save.json)
+   ============================================================ */
+var SAVE_KEY = 'mosaika_save';
+var DEFAULT_SAVE = {
+  current_location:0, score:0, days:0, postcards:[], stars:{},
+  records:{best_score:0, best_day_score:0, games_played:0, top10:[]},
+  paid:false, sound_on:true, music_volume:0.6, fx_volume:0.8
+};
+var save;
+try { save = JSON.parse(localStorage.getItem(SAVE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_SAVE)); }
+catch(e){ save = JSON.parse(JSON.stringify(DEFAULT_SAVE)); }
+// подстраховка от старых/битых сохранений
+for (var k in DEFAULT_SAVE) if (!(k in save)) save[k] = DEFAULT_SAVE[k];
+
+function persist(){
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){}
+}
+
+/* ============================================================
+   ЗВУК: Web Audio API (эффекты + фоновая музыка)
+   ============================================================ */
+var actx = null, musicGain = null, fxGain = null, musicTimer = null, musicStep = 0, ducked = false;
+
+function initAudio(){
+  if (actx) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    musicGain = actx.createGain(); musicGain.connect(actx.destination);
+    fxGain = actx.createGain(); fxGain.connect(actx.destination);
+    if (!musicAudio){
+      try {
+        musicAudio = new Audio('dancing-beneath-the-moonlight_90304.mp3');
+        musicAudio.loop = true;
+        musicAudio.addEventListener('error', function(){ mp3Ok = false; });
+      } catch(e){ mp3Ok = false; }
+    }
+    applyVolumes();
+  } catch(e){}
+}
+function applyVolumes(){
+  if (!actx) return;
+  musicGain.gain.value = save.sound_on ? save.music_volume * 0.35 : 0;
+  fxGain.gain.value = save.sound_on ? save.fx_volume : 0;
+  if (musicAudio){
+    musicAudio.volume = Math.min(1, save.music_volume * 0.35);
+    if (save.sound_on && save.music_volume > 0){
+      if (musicAudio.paused && musicStarted){
+        var q = musicAudio.play(); if (q && q.catch) q.catch(function(){});
+      }
+    } else if (!musicAudio.paused){
+      musicAudio.pause();
+    }
+  }
+}
+
+function tone(freq, dur, type, gain, when){
+  var o = actx.createOscillator(), g = actx.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(gain || 0.2, when || actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, (when || actx.currentTime) + dur);
+  o.connect(g); g.connect(fxGain);
+  o.start(when || actx.currentTime); o.stop((when || actx.currentTime) + dur);
+}
+function sfx(name){
+  if (!actx || !save.sound_on) return;
+  var t = actx.currentTime;
+  if (name === 'click'){ tone(900, .05, 'square', .06); }
+  else if (name === 'erase'){ tone(280, .05, 'square', .04); }
+  else if (name === 'ding'){ tone(880, .12, 'sine', .2); tone(1320, .22, 'sine', .18, t + .09); }
+  else if (name === 'beep'){ tone(190, .2, 'sawtooth', .12); }
+  else if (name === 'fanfare'){
+    [523, 659, 784, 1047].forEach(function(f, i){ tone(f, .3, 'triangle', .22, t + i * .14); });
+  }
+}
+/* Фоновая музыка: мягкая пентатоника, зацикленный паттерн */
+var MELODY = [0, 2, 4, 2, 7, 4, 2, 0, -3, 0, 2, 0, 4, 7, 4, 2];
+var SCALE = [261.6, 293.7, 329.6, 392.0, 440.0, 523.3, 587.3];
+function startSynth(){
+  if (!actx || musicTimer || musicStarted && mp3Ok) return;
+
+  if (!actx || musicTimer) return;
+  musicTimer = setInterval(function(){
+    if (!actx) return;
+    var t = actx.currentTime;
+    var idx = MELODY[musicStep % MELODY.length];
+    if (idx >= 0){
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = SCALE[idx];
+      g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      o.connect(g); g.connect(musicGain); o.start(t); o.stop(t + 0.5);
+    }
+    if (musicStep % 4 === 0){ // бас
+      var b = actx.createOscillator(), bg = actx.createGain();
+      b.type = 'triangle'; b.frequency.value = SCALE[0] / 2;
+      bg.gain.setValueAtTime(0.09, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+      b.connect(bg); bg.connect(musicGain); b.start(t); b.stop(t + 0.7);
+    }
+    musicStep++;
+  }, 340);
+}
+function duckMusic(){ // приглушение на 20% при озвучке
+  if (!actx) return;
+  musicGain.gain.linearRampToValueAtTime(save.music_volume * 0.35 * 0.8, actx.currentTime + 0.15);
+  clearTimeout(ducked);
+  ducked = setTimeout(function(){
+    if (actx) musicGain.gain.linearRampToValueAtTime(save.music_volume * 0.35, actx.currentTime + 0.3);
+  }, 1400);
+}
+
+/* ---------- озвучка иероглифов ---------- */
+function speak(text){
+  if (!save.sound_on || !('speechSynthesis' in window)) return;
+  duckMusic();
+  var u = new SpeechSynthesisUtterance(text);
+  var voices = speechSynthesis.getVoices();
+  var zh = voices.filter(function(v){ return /zh/i.test(v.lang); })[0];
+  if (zh){ u.voice = zh; u.lang = 'zh-CN'; u.rate = 0.8; }
+  else { u.text = PINYIN_FALLBACK(text) || text; u.lang = 'ru-RU'; u.rate = 0.75; }
+  speechSynthesis.speak(u);
+}
+function PINYIN_FALLBACK(word){
+  for (var i = 0; i < CITIES.length; i++)
+    for (var j = 0; j < CITIES[i].words.length; j++)
+      if (CITIES[i].words[j].ch === word) return CITIES[i].words[j].py;
+  return null;
+}
+if ('speechSynthesis' in window) speechSynthesis.getVoices(); // прогрев списка голосов
+
+/* ============================================================
+   УТИЛИТЫ И НАВИГАЦИЯ
+   ============================================================ */
+function shuffle(arr){
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function $(id){ return document.getElementById(id); }
+function show(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  $(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ============================================================
+   ОПЛАТА: экран «💛 Поддержи тигрёнка» (ЮKassa + запасной ЮMoney)
+   ============================================================ */
+var PAY_API = '/pay/';
+var payPollTimer = null;
+var lastWonBranch = false;
+var musicAudio = null, mp3Ok = true, musicStarted = false;
+
+function showPaywall(){
+  sfx('click');
+  show('screen-paywall');
+}
+function markPaid(){
+  if (save.paid) return;
+  save.paid = true;
+  persist();
+  try { sfx('fanfare'); } catch(e){}
+  renderMap();
+  show('screen-map');
+}
+function startPolling(){
+  if (payPollTimer) return;
+  try { if (location.protocol.indexOf('http') !== 0) return; } catch(e){ return; }
+  payPollTimer = setInterval(function(){
+    if (save.paid){
+      clearInterval(payPollTimer); payPollTimer = null;
+      return;
+    }
+    try {
+      fetch(PAY_API + 'check.php')
+        .then(function(r){ return r.json(); })
+        .then(function(d){ if (d && d.paid) markPaid(); })
+        .catch(function(){});
+    } catch(e){}
+  }, 5000);
+}
+function unlockAudio(){
+  initAudio();
+  if (actx && actx.state === 'suspended') actx.resume();
+  if (save.sound_on && save.music_volume > 0) playMusic();
+}
+function playMusic(){
+  initAudio();
+  if (actx && actx.state === 'suspended') actx.resume();
+  if (!save.sound_on || save.music_volume <= 0) return;
+  if (mp3Ok && musicAudio){
+    musicStarted = true;
+    var p = musicAudio.play();
+    if (p && p.catch) p.catch(function(){ startSynth(); });
+    return;
+  }
+  startSynth();
+}
+(function(){
+  try {
+    document.addEventListener('pointerdown', unlockAudio, { once:true });
+    document.addEventListener('keydown', unlockAudio, { once:true });
+  } catch(e){}
+  try {
+    var q = new URLSearchParams(location.search);
+    if (q.get('paid') === '1'){
+      startPolling();
+      try {
+        fetch(PAY_API + 'check.php')
+          .then(function(r){ return r.json(); })
+          .then(function(d){ if (d && d.paid) markPaid(); })
+          .catch(function(){});
+      } catch(e){}
+    }
+  } catch(e){}
+})();
+$('btn-pay-yk').onclick = function(){
+  var amt = parseInt($('pay-amount').value, 10);
+  if (!amt || amt < 1) amt = 1;
+  sfx('click');
+  try {
+    fetch(PAY_API + 'pay.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ amount: amt })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (d && d.url){ window.location.href = d.url; }
+      else { alert('Платёж не создан: ' + ((d && d.error) || 'проверьте настройки сервера')); }
+    }).catch(function(){
+      alert('Сервер оплаты недоступен. Проверьте, что папка pay/ загружена на сайт, а в pay.php вписаны shopId и ключ ЮKassa.');
+    });
+  } catch(e){ alert('Сервер оплаты недоступен.'); }
+};
+$('pay-amount').oninput = function(){ try { $('ym-sum').value = this.value; } catch(e){} };
+$('btn-paid-confirm').onclick = function(){ sfx('click'); markPaid(); };
+$('btn-pay-back').onclick = function(){ sfx('click'); renderMap(); show('screen-map'); };
+
+/* ============================================================
+   КНОПКИ ГРОМКОСТИ (меню, карта, игра)
+   ============================================================ */
+function renderSoundboxes(){
+  ['soundbox-menu','soundbox-map','soundbox-game'].forEach(function(boxId){
+    var box = $(boxId); box.innerHTML = '';
+    var bPlus = document.createElement('button'); bPlus.textContent = '🔊+';
+    var bMinus = document.createElement('button'); bMinus.textContent = '🔉−';
+    var bMute = document.createElement('button'); bMute.textContent = save.sound_on ? '🔇 выкл' : '🔈 вкл';
+    if (!save.sound_on) bMute.classList.add('muted-btn');
+    bPlus.onclick = function(){ changeVolume(+0.1); };
+    bMinus.onclick = function(){ changeVolume(-0.1); };
+    bMute.onclick = function(){
+      save.sound_on = !save.sound_on; applyVolumes(); persist(); renderSoundboxes();
+      syncSettings(); if (save.sound_on) sfx('click');
+    };
+    box.appendChild(bMinus); box.appendChild(bPlus); box.appendChild(bMute);
+  });
+}
+function changeVolume(delta){
+  save.music_volume = Math.min(1, Math.max(0, save.music_volume + delta));
+  save.fx_volume = Math.min(1, Math.max(0, save.fx_volume + delta));
+  applyVolumes(); persist(); renderSoundboxes(); syncSettings();
+}
+
+/* ============================================================
+   ГЛАВНОЕ МЕНЮ
+   ============================================================ */
+$('btn-start').onclick = function(){
+  initAudio(); sfx('click'); playMusic(); renderMap(); show('screen-map');
+};
+$('btn-records-menu').onclick = function(){ renderRecords(); show('screen-records'); };
+$('btn-collection-menu').onclick = function(){ renderCollection(); show('screen-collection'); };
+$('btn-settings-menu').onclick = function(){ syncSettings(); show('screen-settings'); };
+
+/* ============================================================
+   КАРТА МАРШРУТА
+   ============================================================ */
+function isUnlocked(city, idx){
+  if (city.branch) return true; // блок цифр доступен всегда
+  return idx - cityIndexStart() <= save.current_location;
+}
+function cityIndexStart(){ return 3; } // первые 3 — ветка цифр
+function citiesUnlockedCount(){
+  if (!save.paid) return 0;
+  var n = 0;
+  CITIES.forEach(function(c, i){
+    if (!c.branch && save.stars[c.id]) n = Math.max(n, i - cityIndexStart() + 1);
+  });
+  return n;
+}
+function renderMap(){
+  $('m-days').textContent = save.days;
+  $('m-score').textContent = save.score;
+  $('m-cards').textContent = save.postcards.length;
+  var box = $('map-cities'); box.innerHTML = '';
+  var unlocked = citiesUnlockedCount();
+  // ветка цифр
+  var br = document.createElement('div');
+  br.innerHTML = '<div class="branch-label">🔢 Ветка цифр — рекомендуется для новичка</div>';
+  box.appendChild(br);
+  CITIES.forEach(function(c, i){
+    if (!c.branch) return;
+    box.appendChild(cityButton(c, i, true));
+    if (i < 2){
+      var l = document.createElement('div'); l.className = 'pathline'; box.appendChild(l);
+    }
+  });
+
+  if (!save.paid){
+    var payNote = document.createElement('div');
+    payNote.className = 'pay-notice';
+    payNote.innerHTML = '<span class="pn-tiger">🐯</span><span class="pn-text"><b>Заплати сколько не жалко — и весь Китай открыт!</b><i>Оплата одна на всё время: города, открытки и рекорды</i></span><span class="pay-go">Открыть →</span>';
+    payNote.onclick = function(){ sfx('click'); showPaywall(); };
+    box.appendChild(payNote);
+  }
+
+  var lab = document.createElement('div');
+  lab.className = 'branch-label'; lab.textContent = '🧭 Большой маршрут';
+  box.appendChild(lab);
+
+  var cityList = CITIES.map(function(c, i){ return {c:c, i:i}; })
+    .filter(function(x){ return !x.c.branch; });
+  cityList.forEach(function(x, n){
+    var unlockedNow = n < unlocked;
+    box.appendChild(cityButton(x.c, x.i, unlockedNow));
+    if (n < cityList.length - 1){
+      var l = document.createElement('div'); l.className = 'pathline'; box.appendChild(l);
+    }
+  });
+
+  function cityButton(c, i, unlockedNow){
+    var d = document.createElement('div');
+    d.className = 'city' + (unlockedNow ? '' : ' locked');
+    var stars = save.stars[c.id];
+    var isCurrent = !c.branch && (i - cityIndexStart()) === Math.min(unlocked, save.current_location);
+    if (isCurrent) d.classList.add('current');
+    d.innerHTML =
+      (isCurrent ? '<span class="tiger-on">🐯</span>' : '') +
+      '<span class="dot">' + c.emoji + '</span>' +
+      '<span class="info"><span class="name">' + c.name + '</span><br>' +
+      '<span class="theme">' + (unlockedNow ? c.theme : 'закрыто') + '</span><br>' +
+      '<span class="stars">' + (stars ? '⭐'.repeat(stars) : '☆☆☆') + '</span></span>' +
+      (save.postcards.indexOf(c.id) >= 0 ? '<span>📮</span>' : '');
+    if (unlockedNow) d.onclick = function(){ sfx('click'); openPopup(c); };
+    else d.onclick = function(){ sfx('click'); showPaywall(); };
+    return d;
+  }
+}
+$('btn-map-back').onclick = function(){ sfx('click'); show('screen-menu'); };
+
+/* ============================================================
+   ПОПАП ЛОКАЦИИ
+   ============================================================ */
+var currentPopupCity = null;
+function openPopup(city){
+  currentPopupCity = city;
+  $('pp-emoji').textContent = city.emoji;
+  $('pp-name').textContent = city.name;
+  $('pp-fact').textContent = city.fact;
+  $('pp-study').textContent = 'Что изучим: ' + city.words.map(function(w){ return w.mean; }).join(', ');
+  $('popup').classList.add('open');
+}
+$('pp-close').onclick = function(){ $('popup').classList.remove('open'); };
+$('pp-start').onclick = function(){
+  $('popup').classList.remove('open');
+  sfx('click');
+  startCards(currentPopupCity);
+};
+
+/* ============================================================
+   КАРТОЧКИ (CardsScreen)
+   ============================================================ */
+var cards = { city:null, idx:0, mode:'study', revealed:false };
+function startCards(city){
+  cards.city = city; cards.idx = 0; cards.mode = 'study';
+  show('screen-cards'); renderCard(true);
+}
+function renderCard(animate){
+  var w = cards.city.words[cards.idx];
+  var card = $('cd-card');
+  $('cd-progress').textContent = 'Слово ' + (cards.idx + 1) + ' из ' + cards.city.words.length;
+  card.className = 'card' + (animate ? ' appear' : '');
+  card.innerHTML = '';
+
+  var chLine = document.createElement('div'); chLine.className = 'ch-line';
+  var chars = w.ch.split('');
+  var shown = cards.mode === 'study' || cards.revealed;
+  chars.forEach(function(ch, i){
+    var s = document.createElement('span');
+    if (shown){
+      s.className = 'ch'; s.style.animationDelay = (i * 0.15) + 's';
+      s.textContent = ch;
+    } else {
+      s.className = 'ch hidden-ch'; s.textContent = '?';
+      s.onclick = revealAll;
+    }
+    chLine.appendChild(s);
+  });
+  card.appendChild(chLine);
+
+  if (shown) chLine.onclick = function(){ speak(w.ch); };
+
+  if (shown){
+    var py = document.createElement('div'); py.className = 'py'; py.textContent = w.py;
+    card.appendChild(py);
+    var mean = document.createElement('div'); mean.className = 'mean'; mean.textContent = w.mean;
+    card.appendChild(mean);
+  } else {
+    var mean2 = document.createElement('div'); mean2.className = 'mean'; mean2.textContent = 'Тапни по карточке — вспомни слово!';
+    card.appendChild(mean2);
+  }
+
+  var keys = document.createElement('div'); keys.className = 'keys';
+  chars.forEach(function(ch, i){
+    var s = document.createElement('span');
+    s.textContent = keyFor(ch); s.style.animationDelay = (i * 0.1) + 's';
+    s.onclick = function(){ speak(ch); };
+    keys.appendChild(s);
+  });
+  card.appendChild(keys);
+
+  if (!shown){
+    var tap = document.createElement('div'); tap.className = 'tap-hint';
+    tap.textContent = 'Режим «Вспомнить»: иероглифы спрятаны';
+    card.appendChild(tap);
+  }
+
+  $('cd-prev').disabled = cards.idx === 0;
+  $('cd-next').textContent = cards.idx < cards.city.words.length - 1 ? 'Дальше →' : '▶ Начать уровень';
+}
+function revealAll(){
+  if (cards.revealed) return;
+  cards.revealed = true; renderCard(false);
+  speak(cards.city.words[cards.idx].ch);
+}
+function flip(next){
+  var card = $('cd-card');
+  card.classList.add('flip-out');
+  setTimeout(function(){
+    cards.revealed = false;
+    renderCard(false);
+    card.classList.remove('flip-out'); card.classList.add('flip-in');
+    setTimeout(function(){ card.classList.remove('flip-in'); }, 200);
+  }, 180);
+  sfx('click');
+  if (typeof next === 'function') cards.idx = next();
+}
+$('cd-next').onclick = function(){
+  if (cards.idx < cards.city.words.length - 1) flip(function(){ return cards.idx + 1; });
+  else startGame(cards.city);
+};
+$('cd-prev').onclick = function(){ if (cards.idx > 0) flip(function(){ return cards.idx - 1; }); };
+$('cd-mode-study').onclick = function(){ cards.mode = 'study'; cards.revealed = false; renderCard(false); };
+$('cd-mode-recall').onclick = function(){ cards.mode = 'recall'; cards.revealed = false; renderCard(false); };
+$('cd-play').onclick = function(){ sfx('click'); startGame(cards.city); };
+$('cd-exit').onclick = function(){ renderMap(); show('screen-map'); };
+
+/* ============================================================
+   ИГРА (GameScreen) — мозаика
+   ============================================================ */
+var game = { city:null, wi:0, answer:[], pool:[], used:[], errors:0, hints:false, busy:false };
+
+function startGame(city){
+  game.city = city; game.wi = 0; game.errors = 0; game.hints = false;
+  show('screen-game'); loadWord();
+}
+function loadWord(){
+  game.answer = []; game.busy = false;
+  var w = game.city.words[game.wi];
+  var chars = w.ch.split('');
+  var pool = chars.slice();
+  var noiseCopy = shuffle(NOISE).filter(function(n){ return pool.indexOf(n) < 0; });
+  var target = Math.min(9, pool.length + 6);
+  while (pool.length < target) pool.push(noiseCopy.pop());
+  game.pool = shuffle(pool);
+  game.used = game.pool.map(function(){ return false; });
+
+  $('gm-progress').textContent = 'Слово ' + (game.wi + 1) + ' из ' + game.city.words.length;
+  $('gm-mean').textContent = 'Задание: «' + w.mean + '»';
+  $('gm-py').textContent = w.py;
+  $('gm-tiger').textContent = '🐯';
+  renderAnswer(); renderTiles();
+}
+function renderTiles(){
+  var box = $('gm-tiles'); box.innerHTML = '';
+  game.pool.forEach(function(ch, i){
+    var b = document.createElement('button');
+    b.className = 'tile'; b.textContent = ch;
+    if (game.used[i]) b.classList.add('used');
+    b.onclick = function(){ place(i); };
+    box.appendChild(b);
+  });
+}
+function renderAnswer(){
+  var box = $('gm-answer'); box.innerHTML = '';
+  game.answer.forEach(function(idx, pos){
+    var b = document.createElement('button');
+    b.className = 'tile'; b.textContent = game.pool[idx];
+    b.onclick = function(){ removeAt(pos); };
+    box.appendChild(b);
+  });
+}
+function place(i){
+  if (game.busy || game.used[i]) return;
+  game.used[i] = true; game.answer.push(i);
+  sfx('click'); renderAnswer(); renderTiles();
+}
+function removeAt(pos){
+  if (game.busy) return;
+  var idx = game.answer[pos];
+  game.used[idx] = false;
+  game.answer.splice(pos, 1);
+  sfx('erase'); renderAnswer(); renderTiles();
+}
+$('gm-erase').onclick = function(){
+  if (game.busy || !game.answer.length) return;
+  var idx = game.answer.pop(); game.used[idx] = false;
+  sfx('erase'); renderAnswer(); renderTiles();
+};
+function applyHint(){
+  game.hints = true;
+  var w = game.city.words[game.wi];
+  var chars = w.ch.split('');
+  // убираем хвост, пока ответ не совпадает с началом слова
+  while (game.answer.length > 0 &&
+         game.pool[game.answer[game.answer.length - 1]] !== chars[game.answer.length - 1]){
+    var idx = game.answer.pop(); game.used[idx] = false;
+  }
+  if (game.answer.length < chars.length){
+    var need = chars[game.answer.length];
+    for (var i = 0; i < game.pool.length; i++){
+      if (!game.used[i] && game.pool[i] === need){ place(i); break; }
+    }
+  }
+}
+
+$('gm-hint').onclick = function(){
+  if (game.busy) return;
+  applyHint();
+};
+$('gm-speak').onclick = function(){ speak(game.city.words[game.wi].ch); };
+$('gm-check').onclick = function(){
+  if (game.busy) return;
+  var w = game.city.words[game.wi];
+  var built = game.answer.map(function(i){ return game.pool[i]; }).join('');
+  if (built === w.ch){
+    game.busy = true; sfx('ding');
+    $('gm-tiger').textContent = '😺';
+    $('gm-progress').textContent = '✅ Верно! ' + w.ch + ' (' + w.py + ')';
+    setTimeout(function(){
+      game.wi++;
+      if (game.wi < game.city.words.length) loadWord();
+      else finishLevel();
+    }, 900);
+  } else {
+    game.errors++; sfx('beep');
+    var a = $('gm-answer'); a.classList.add('shake');
+    setTimeout(function(){ a.classList.remove('shake'); }, 380);
+    $('gm-progress').textContent = '❌ Не то, попробуй ещё';
+    setTimeout(function(){ if (!game.busy) $('gm-progress').textContent = 'Слово ' + (game.wi + 1) + ' из ' + game.city.words.length; }, 900);
+  }
+};
+$('gm-exit').onclick = function(){ renderMap(); show('screen-map'); };
+
+/* ============================================================
+   ПОБЕДА, ОЧКИ, ЗВЁЗДЫ, РЕКОРДЫ
+   ============================================================ */
+function starsFor(){
+  if (game.errors === 0 && !game.hints) return 3;
+  if (game.errors <= 3 && !game.hints) return 2;
+  return 1;
+}
+function finishLevel(){
+  var city = game.city;
+  var stars = starsFor();
+  var levelScore = Math.max(0, city.words.length * 10 - game.errors * 2) + (stars === 3 ? 10 : 0);
+
+  save.score += levelScore;
+  save.days += 1;
+  if (save.postcards.indexOf(city.id) < 0) save.postcards.push(city.id);
+  save.stars[city.id] = Math.max(save.stars[city.id] || 0, stars);
+
+  var r = save.records, isRecord = levelScore > r.best_score;
+  r.best_score = Math.max(r.best_score, levelScore);
+  r.best_day_score = Math.max(r.best_day_score, levelScore);
+  r.games_played += 1;
+  r.top10.push(levelScore);
+  r.top10.sort(function(a, b){ return b - a; });
+  r.top10 = r.top10.slice(0, 10);
+
+  if (!city.branch){
+    var unlocked = citiesUnlockedCount();
+    save.current_location = Math.max(save.current_location,
+      (CITIES.indexOf(city) - cityIndexStart()) + 1);
+  }
+  persist();
+
+  // экран победы
+  var prev = CITIES.indexOf(city) > 0 ? CITIES[CITIES.indexOf(city) - 1] : null;
+  $('vc-card').innerHTML =
+    '<h3>Открытка: ' + city.name + '</h3>' +
+    '<div class="pc-emoji">' + city.emoji + '</div>' +
+    '<div class="stat-line">⭐ Очки за уровень: <b>' + levelScore + '</b></div>' +
+    '<div class="stat-line">🏅 Звёзды: <b>' + '★'.repeat(stars) + '☆'.repeat(3 - stars) + '</b></div>' +
+    '<div class="stat-line">Ошибок: ' + game.errors + (game.hints ? ' · использована подсказка' : '') + '</div>' +
+    '<div class="stat-line" style="margin-top:6px;color:var(--muted)">' + city.fact + '</div>';
+  $('vc-record').classList.toggle('hidden', !isRecord);
+
+  sfx(isRecord ? 'fanfare' : 'ding');
+  playMusic();
+  show('screen-victory');
+}
+$('vc-continue').onclick = function(){
+  sfx('click');
+  if (!save.paid && citiesUnlockedCount() === 0 && lastWonBranch){
+    showPaywall();
+  } else {
+    renderMap(); show('screen-map');
+  }
+};
+
+/* ============================================================
+   КОЛЛЕКЦИЯ ОТКРЫТОК
+   ============================================================ */
+function renderCollection(){
+  var box = $('coll-grid'); box.innerHTML = '';
+  CITIES.forEach(function(c){
+    var got = save.postcards.indexOf(c.id) >= 0;
+    var d = document.createElement('div');
+    d.className = 'coll-card' + (got ? '' : ' locked');
+    d.innerHTML = got
+      ? '<div class="e">' + c.emoji + '</div><div class="n"><b>' + c.name + '</b></div>'
+      : '<div class="lock">🔒</div><div class="n">' + c.name + '</div>';
+    box.appendChild(d);
+  });
+}
+$('coll-back').onclick = function(){ show('screen-menu'); };
+
+/* ============================================================
+   РЕКОРДЫ
+   ============================================================ */
+function renderRecords(){
+  var r = save.records;
+  var rows = r.top10.length
+    ? r.top10.map(function(s, i){ return '<tr><td>' + (i + 1) + '</td><td>' + s + ' очк.</td></tr>'; }).join('')
+    : '<tr><td colspan="2">Пока нет игр — сыграй первый уровень!</td></tr>';
+  $('rec-body').innerHTML =
+    '<div class="set-row"><span>Рекорд по очкам</span><b>' + r.best_score + '</b></div>' +
+    '<div class="set-row"><span>Лучший «день пути»</span><b>' + r.best_day_score + '</b></div>' +
+    '<div class="set-row"><span>Всего игр</span><b>' + r.games_played + '</b></div>' +
+    '<h3 class="center" style="margin:12px 0;color:var(--accent2)">Топ-10 игр</h3>' +
+    '<table class="rec"><tr><th>#</th><th>Очки</th></tr>' + rows + '</table>' +
+    '<div class="center" style="margin-top:10px;color:var(--muted)">Дней в пути: ' + save.days + '</div>';
+}
+$('rec-back').onclick = function(){ show('screen-menu'); };
+
+/* ============================================================
+   НАСТРОЙКИ
+   ============================================================ */
+function syncSettings(){
+  $('st-music').value = Math.round(save.music_volume * 100);
+  $('st-fx').value = Math.round(save.fx_volume * 100);
+  $('st-mute').checked = !save.sound_on;
+}
+$('st-music').oninput = function(){ save.music_volume = this.value / 100; applyVolumes(); persist(); renderSoundboxes(); };
+$('st-fx').oninput = function(){ save.fx_volume = this.value / 100; applyVolumes(); persist(); renderSoundboxes(); };
+$('st-mute').onchange = function(){
+  save.sound_on = !this.checked; applyVolumes(); persist(); renderSoundboxes();
+};
+$('st-reset').onclick = function(){
+  if (confirm('Сбросить весь прогресс и рекорды? Тигрёнок начнёт путь заново!')){
+    localStorage.removeItem(SAVE_KEY);
+    save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+    persist(); syncSettings(); renderSoundboxes();
+  }
+};
+$('set-back').onclick = function(){ show('screen-menu'); };
+
+/* ============================================================
+   СТАРТ
+   ============================================================ */
+unlockAudio();
+renderSoundboxes();
+
+})();
+</script>
+</body>
+</html>
